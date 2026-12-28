@@ -17,7 +17,7 @@
         <converters:IsActiveToBrushConverter x:Key="IsActiveToBrushConverter" />
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*"
+    <Grid RowDefinitions="Auto,*"
           RowSpacing="8">
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto,Auto">
@@ -42,22 +42,7 @@
             </Button>
         </Grid>
 
-        <StackPanel Grid.Row="1"
-                    IsVisible="{Binding IsUploading}"
-                    Spacing="8"
-                    Margin="0,-8,0,0">
-            <TextBlock Text="{Binding UploadStatus}"
-                       Foreground="#FF9A9A9A"
-                       FontSize="12" />
-            <ProgressBar Value="{Binding UploadProgress}"
-                         Minimum="0"
-                         Maximum="100"
-                         Height="4"
-                         Background="#FF242424"
-                         Foreground="#FF0078D4" />
-        </StackPanel>
-
-        <Border Grid.Row="2"
+        <Border Grid.Row="1"
                 Background="#FF101010"
                 BorderBrush="#FF242424"
                 BorderThickness="1"

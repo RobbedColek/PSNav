@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using ColekUI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -11,7 +12,7 @@ using PSNav.Services.Patches;
 
 namespace PSNav.ViewModels.Patches;
 
-public sealed partial class PatchesViewModel : ViewModelBase
+public sealed partial class PatchesViewModel : ViewModelBase, IBusyState
 {
     private readonly IPatchesRepository _patchesRepository;
     private readonly IPatchService _patchService;
@@ -32,6 +33,12 @@ public sealed partial class PatchesViewModel : ViewModelBase
     [ObservableProperty] public partial string UploadStatus { get; set; } = string.Empty;
 
     [ObservableProperty] public partial double UploadProgress { get; set; }
+
+    bool IBusyState.IsBusy => IsUploading;
+
+    string? IBusyState.BusyText => UploadStatus;
+
+    double? IBusyState.BusyProgress => UploadProgress / 100;
 
     [RelayCommand]
     private void LoadPatches()

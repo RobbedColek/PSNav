@@ -17,7 +17,7 @@
         <converters:AccountByIdConverter x:Key="AccountByIdConverter" />
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*"
+    <Grid RowDefinitions="Auto,*"
           RowSpacing="8">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" Spacing="4">
@@ -28,19 +28,15 @@
             </StackPanel>
 
             <Button Grid.Column="1"
-                    x:Name="AddConsoleButton"
                     MinWidth="36"
                     Height="36"
                     Padding="0"
-                    VerticalAlignment="Center"
-                    IsEnabled="{Binding !IsUpdating}">
+                    VerticalAlignment="Center">
                 <Button.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                         <MenuItem Header="Register automatically via FTP"
-                                  IsEnabled="{Binding #AddConsoleButton.IsEnabled}"
                                   Click="RegisterConsoleViaFtp_Click" />
                         <MenuItem Header="Register manually via file"
-                                  IsEnabled="{Binding #AddConsoleButton.IsEnabled}"
                                   Click="RegisterConsole_Click" />
                     </MenuFlyout>
                 </Button.Flyout>
@@ -53,25 +49,8 @@
             </Button>
         </Grid>
 
-        <StackPanel Grid.Row="1"
-                    IsVisible="{Binding IsUpdating}"
-                    Spacing="8"
-                    Margin="0,0,0,16">
-            <TextBlock Text="{Binding UpdateStatus}"
-                       Foreground="#FF9A9A9A"
-                       FontSize="12" />
-            <ProgressBar Value="{Binding UpdateProgress}"
-                         IsIndeterminate="{Binding IsUpdateIndeterminate}"
-                         Minimum="0"
-                         Maximum="100"
-                         Height="4"
-                         Background="#FF242424"
-                         Foreground="#FF0078D4" />
-        </StackPanel>
-
-        <Grid Grid.Row="2"
-              ColumnDefinitions="*,4*"
-              IsEnabled="{Binding !IsUpdating}">
+        <Grid Grid.Row="1"
+              ColumnDefinitions="*,4*">
             <Border Grid.Column="0"
                     Background="#FF101010"
                     BorderBrush="#FF242424"
@@ -89,7 +68,6 @@
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                                     <Button x:Name="SynchronizeButton"
                                             ToolTip.Tip="Synchronize"
-                                            IsEnabled="{Binding !$parent[UserControl].((vm:ConsolesViewModel)DataContext).IsUpdating}"
                                             Background="Transparent"
                                             Padding="4"
                                             HorizontalAlignment="Center"
@@ -114,7 +92,6 @@
                                     </Button>
                                     <Button Click="EditConsole_Click"
                                             ToolTip.Tip="Edit console"
-                                            IsEnabled="{Binding !$parent[UserControl].((vm:ConsolesViewModel)DataContext).IsUpdating}"
                                             Background="Transparent"
                                             Padding="4"
                                             HorizontalAlignment="Center"
@@ -126,7 +103,6 @@
                                                        Foreground="#FF9A9A9A" />
                                     </Button>
                                     <Button Click="DeleteConsole_Click"
-                                            IsEnabled="{Binding !$parent[UserControl].((vm:ConsolesViewModel)DataContext).IsUpdating}"
                                             ToolTip.Tip="Delete Console"
                                             Background="Transparent"
                                             Padding="4"
@@ -214,7 +190,6 @@
                                     <DataTemplate x:DataType="modelsConsoles:ConsoleProfile">
                                         <ComboBox
                                             ItemsSource="{Binding $parent[UserControl].((vm:ConsolesViewModel)DataContext)?.AvailableAccounts}"
-                                            IsEnabled="{Binding !$parent[UserControl].((vm:ConsolesViewModel)DataContext).IsUpdating}"
                                             Classes.unlinked="{Binding AccountId, Converter={x:Static ObjectConverters.IsNull}}"
                                             PlaceholderText="Link to account..."
                                             MinWidth="220"

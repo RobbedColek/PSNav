@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using ColekUI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -35,7 +36,7 @@ public partial class FilterOption : ViewModelBase
     public Action? OnHiddenAction { get; init; }
 }
 
-public sealed partial class EntitlementsViewModel : ViewModelBase
+public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
 {
     private const string HiddenColumnsSettingKey = "Entitlements:HiddenColumns";
 
@@ -170,6 +171,14 @@ public sealed partial class EntitlementsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanDownload))]
     private bool _isDownloadBusy;
 
+    [ObservableProperty] private string? _downloadStatus;
+
+    bool IBusyState.IsBusy => IsDownloadBusy;
+
+    string? IBusyState.BusyText => DownloadStatus;
+
+    double? IBusyState.BusyProgress => null;
+
     [ObservableProperty] private string? _downloadToolTip;
 
     [ObservableProperty] private string? _noDownloadTargetsText;
@@ -211,6 +220,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase
         if (IsDownloadBusy || entitlement?.HasReferencePackageUrl != true)
             return;
 
+        DownloadStatus = $"Sending package to {console.Name}...";
         IsDownloadBusy = true;
         try
         {
@@ -219,6 +229,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase
         finally
         {
             IsDownloadBusy = false;
+            DownloadStatus = null;
         }
     }
 
@@ -228,6 +239,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase
         if (IsDownloadBusy || entitlement?.HasReferencePackageUrl != true)
             return [];
 
+        DownloadStatus = "Resolving package URLs...";
         IsDownloadBusy = true;
         try
         {
@@ -236,6 +248,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase
         finally
         {
             IsDownloadBusy = false;
+            DownloadStatus = null;
         }
     }
 

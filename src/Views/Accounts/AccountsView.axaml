@@ -18,7 +18,7 @@
         <converters:DateTimeOffsetToLocalConverter x:Key="DateTimeOffsetToLocalConverter" />
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*"
+    <Grid RowDefinitions="Auto,*"
           RowSpacing="8">
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto,Auto">
@@ -37,7 +37,6 @@
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
                     Click="Synchronize_Click"
-                    IsEnabled="{Binding !IsSynchronizing}"
                     ToolTip.Tip="Synchronize">
                 <colek:Codicon Data="{StaticResource Codicon.Sync}"
                                Width="20"
@@ -75,22 +74,7 @@
             </Button>
         </Grid>
 
-        <StackPanel Grid.Row="1"
-                    IsVisible="{Binding IsSynchronizing}"
-                    Spacing="8"
-                    Margin="0,-8,0,0">
-            <TextBlock Text="{Binding SyncStatus}"
-                       Foreground="#FF9A9A9A"
-                       FontSize="12" />
-            <ProgressBar Value="{Binding SyncProgress}"
-                         Minimum="0"
-                         Maximum="100"
-                         Height="4"
-                         Background="#FF242424"
-                         Foreground="#FF0078D4" />
-        </StackPanel>
-
-        <Border Grid.Row="2"
+        <Border Grid.Row="1"
                 Background="#FF101010"
                 BorderBrush="#FF242424"
                 BorderThickness="1"

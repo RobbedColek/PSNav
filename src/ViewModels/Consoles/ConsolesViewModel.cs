@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using ColekUI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -17,7 +18,7 @@ using PSNav.Services.Consoles;
 
 namespace PSNav.ViewModels.Consoles;
 
-public sealed partial class ConsolesViewModel : ViewModelBase
+public sealed partial class ConsolesViewModel : ViewModelBase, IBusyState
 {
     private readonly IAccountsRepository _accountRepository;
     private readonly IConsolesRepository _consolesRepository;
@@ -54,6 +55,12 @@ public sealed partial class ConsolesViewModel : ViewModelBase
     [ObservableProperty] private double _updateProgress;
 
     [ObservableProperty] private bool _isUpdateIndeterminate;
+
+    bool IBusyState.IsBusy => IsUpdating;
+
+    string? IBusyState.BusyText => UpdateStatus;
+
+    double? IBusyState.BusyProgress => IsUpdateIndeterminate ? null : UpdateProgress / 100;
 
     public ObservableCollection<ConsoleProfile> SelectedConsoleProfiles { get; } = [];
 

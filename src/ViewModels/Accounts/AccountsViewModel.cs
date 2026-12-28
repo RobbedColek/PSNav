@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
+using ColekUI.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -14,7 +15,7 @@ using PSNav.Services.Accounts;
 namespace PSNav.ViewModels.Accounts;
 
 public sealed partial class AccountsViewModel(IAccountsRepository accountRepository, IAccountService accountService)
-    : ViewModelBase
+    : ViewModelBase, IBusyState
 {
     public ObservableCollection<Account> Accounts { get; } = [];
 
@@ -25,6 +26,12 @@ public sealed partial class AccountsViewModel(IAccountsRepository accountReposit
     [ObservableProperty] private string _syncStatus = string.Empty;
 
     [ObservableProperty] private double _syncProgress;
+
+    bool IBusyState.IsBusy => IsSynchronizing;
+
+    string? IBusyState.BusyText => SyncStatus;
+
+    double? IBusyState.BusyProgress => SyncProgress / 100;
 
     [RelayCommand]
     private void LoadAccounts()
@@ -107,6 +114,9 @@ public sealed partial class AccountsViewModel(IAccountsRepository accountReposit
     [RelayCommand]
     private async Task SynchronizeAsync()
     {
+        if (IsSynchronizing)
+            return;
+
         var accounts = accountRepository.GetAll();
 
         if (accounts.Count == 0)
