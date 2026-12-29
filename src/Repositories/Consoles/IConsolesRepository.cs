@@ -12,7 +12,9 @@ public interface IConsolesRepository
     void UpsertConsole(ConsoleModel console);
     void SetPlatformIfUnknown(int consoleId, string platform);
     void DeleteConsole(int consoleId);
-    Task UpdateEntitlements(int consoleId, string entitlementsFilePath, IProgress<ProgressReport>? progress = null);
+    Task UpdateEntitlements(int consoleId, string entitlementsFilePath, IProgress<ProgressReport>? progress = null,
+        IReadOnlyList<ConsoleProfileIdentity>? profileIdentities = null);
+    int LinkDetectedProfiles();
     IReadOnlyList<ConsoleProfile> GetProfilesForConsole(int consoleId);
     void UpsertProfile(ConsoleProfile profile);
 }

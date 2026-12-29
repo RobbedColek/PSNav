@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -174,7 +175,8 @@ public sealed class ConsolesRepository(
     }
 
     public async Task UpdateEntitlements(int consoleId, string entitlementsFilePath,
-        IProgress<ProgressReport>? progress = null)
+        IProgress<ProgressReport>? progress = null,
+        IReadOnlyList<ConsoleProfileIdentity>? profileIdentities = null)
     {
         progress?.Report(new ProgressReport("Importing database tables..."));
         ImportEntitlements(consoleId, entitlementsFilePath);
@@ -425,20 +427,31 @@ public sealed class ConsolesRepository(
         {
             foreach (var (profileId, processedEntitlements) in processedProfiles)
             {
+                ConsoleProfileIdentity? identity =
+                    profileIdentities?.FirstOrDefault(item => item.ProfileId == profileId);
+
                 using (SqliteCommand command = connection.CreateCommand())
                 {
                     command.Transaction = transaction;
                     command.CommandText =
                         """
-                        INSERT INTO ConsoleProfiles (ProfileID, ConsoleID, Name)
-                        SELECT @id, @consoleId, @name
+                        INSERT INTO ConsoleProfiles (ProfileID, ConsoleID, Name, AccountID, DetectedAccountID)
+                        SELECT @id, @consoleId, @name,
+                            CASE WHEN @detectedAccountId IS NOT NULL
+                                  AND EXISTS (SELECT 1 FROM Accounts WHERE AccountID = @detectedAccountId)
+                            THEN @detectedAccountId END,
+                            @detectedAccountId
                         WHERE NOT EXISTS (SELECT 1 FROM ConsoleProfiles WHERE ConsoleID = @consoleId AND ProfileID = @id)
                         """;
                     command.Parameters.AddWithValue("@id", profileId);
                     command.Parameters.AddWithValue("@consoleId", consoleId);
-                    command.Parameters.AddWithValue("@name", $"Profile {profileId}");
+                    command.Parameters.AddWithValue("@name", identity?.Name ?? $"Profile {profileId}");
+                    command.Parameters.AddWithValue("@detectedAccountId", ToDbValue(identity?.AccountId));
                     command.ExecuteNonQuery();
                 }
+
+                if (identity is not null)
+                    RefreshProfileIdentity(connection, transaction, consoleId, profileId, identity);
 
                 foreach (var (ent, image) in processedEntitlements)
                 {
@@ -525,6 +538,21 @@ public sealed class ConsolesRepository(
         progress?.Report(new ProgressReport("Done.", 100));
     }
 
+    public int LinkDetectedProfiles()
+    {
+        SqliteConnection connection = databaseService.GetConnection();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            UPDATE ConsoleProfiles
+            SET AccountID = DetectedAccountID
+            WHERE AccountID IS NULL
+              AND DetectedAccountID IS NOT NULL
+              AND EXISTS (SELECT 1 FROM Accounts AS a WHERE a.AccountID = ConsoleProfiles.DetectedAccountID);
+            """;
+        return command.ExecuteNonQuery();
+    }
+
     public IReadOnlyList<ConsoleProfile> GetProfilesForConsole(int consoleId)
     {
         var profiles = new List<ConsoleProfile>();
@@ -584,6 +612,33 @@ public sealed class ConsolesRepository(
         command.CommandText = "DELETE FROM ConsoleProfiles WHERE ConsoleID = @consoleId AND ProfileID = @id";
         command.Parameters.AddWithValue("@consoleId", consoleId);
         command.Parameters.AddWithValue("@id", profileId);
+        command.ExecuteNonQuery();
+    }
+
+    private static void RefreshProfileIdentity(SqliteConnection connection, SqliteTransaction transaction,
+        int consoleId, int profileId, ConsoleProfileIdentity identity)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText =
+            """
+            UPDATE ConsoleProfiles
+            SET Name = COALESCE(@name, Name),
+                AccountID = CASE WHEN AccountID IS NULL AND @detectedAccountId IS NOT NULL
+                                  AND EXISTS (SELECT 1 FROM Accounts AS a WHERE a.AccountID = @detectedAccountId)
+                             THEN @detectedAccountId ELSE AccountID END,
+                DetectedAccountID = COALESCE(@detectedAccountId, DetectedAccountID),
+                UpdatedAt = unixepoch()
+            WHERE ConsoleID = @consoleId AND ProfileID = @id
+              AND ((@name IS NOT NULL AND Name <> @name)
+                OR (AccountID IS NULL AND @detectedAccountId IS NOT NULL
+                    AND EXISTS (SELECT 1 FROM Accounts AS a WHERE a.AccountID = @detectedAccountId))
+                OR (@detectedAccountId IS NOT NULL AND DetectedAccountID IS NOT @detectedAccountId));
+            """;
+        command.Parameters.AddWithValue("@consoleId", consoleId);
+        command.Parameters.AddWithValue("@id", profileId);
+        command.Parameters.AddWithValue("@name", ToDbValue(identity.Name));
+        command.Parameters.AddWithValue("@detectedAccountId", ToDbValue(identity.AccountId));
         command.ExecuteNonQuery();
     }
 

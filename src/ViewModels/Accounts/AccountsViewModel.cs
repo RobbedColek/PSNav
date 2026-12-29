@@ -10,11 +10,13 @@ using PSNav.Models.Accounts;
 using PSNav.Models.Common;
 using PSNav.Models.Messages;
 using PSNav.Repositories.Accounts;
+using PSNav.Repositories.Consoles;
 using PSNav.Services.Accounts;
 
 namespace PSNav.ViewModels.Accounts;
 
-public sealed partial class AccountsViewModel(IAccountsRepository accountRepository, IAccountService accountService)
+public sealed partial class AccountsViewModel(IAccountsRepository accountRepository, IAccountService accountService,
+    IConsolesRepository consolesRepository)
     : ViewModelBase, IBusyState
 {
     public ObservableCollection<Account> Accounts { get; } = [];
@@ -50,10 +52,17 @@ public sealed partial class AccountsViewModel(IAccountsRepository accountReposit
         }
     }
 
+    private void RefreshAccountsAndLinkProfiles()
+    {
+        RefreshAccounts();
+        if (consolesRepository.LinkDetectedProfiles() > 0)
+            WeakReferenceMessenger.Default.Send(new ConsolesChangedMessage());
+    }
+
     public void SaveAccount(Account account)
     {
         accountRepository.Upsert(account);
-        RefreshAccounts();
+        RefreshAccountsAndLinkProfiles();
         WeakReferenceMessenger.Default.Send(new AccountAddedMessage());
     }
 
@@ -79,7 +88,7 @@ public sealed partial class AccountsViewModel(IAccountsRepository accountReposit
     {
         accountRepository.Update(account);
 
-        RefreshAccounts();
+        RefreshAccountsAndLinkProfiles();
         WeakReferenceMessenger.Default.Send(new AccountUpdatedMessage());
     }
 
@@ -105,7 +114,7 @@ public sealed partial class AccountsViewModel(IAccountsRepository accountReposit
         {
             if (accountsDeleted)
             {
-                RefreshAccounts();
+                RefreshAccountsAndLinkProfiles();
                 WeakReferenceMessenger.Default.Send(new AccountDeletedMessage());
             }
         }

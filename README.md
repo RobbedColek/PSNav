@@ -31,6 +31,8 @@ For the most complete library, import the database from your console and use NPS
 
 Profiles imported from a console can be linked to an account added with an NPSSO token, or to an offline account you create for this purpose.
 
+Consoles registered via FTP are linked automatically when possible (see [Linking profiles to accounts](#linking-profiles-to-accounts)).
+
 ## Download
 
 Prebuilt, self-contained single-file builds are published on the [Releases](https://github.com/RobbedColek/PSNav/releases) page. No installation or .NET runtime is needed.
@@ -89,8 +91,9 @@ The nightly build is regenerated automatically from the latest commit and may be
 
 Entitlements imported from a console are shown in the `Entitlements` view only for profiles linked to an account.
 
-- The account must exist first. Add it in the `Accounts` view, either with an NPSSO token or as an offline account.
-- Unlinked profiles are highlighted and a warning above the profile list shows how many profiles still need to be linked.
+- When you register or synchronize a console **via FTP**, PSNav also reads the console's users and their license files and links each profile to its PSN account automatically. If you add the account later, the profile is linked as soon as the account exists.
+- A link you made yourself is never overwritten by an import. You can also link or switch a profile manually by picking an account in its `Account ID` column.
+- Unlinked profiles are highlighted and a warning above the profile list shows how many profiles still need to be linked. This includes profiles from imports done **manually via file**, which cannot reach the console to detect accounts.
 
 #### Synchronizing
 

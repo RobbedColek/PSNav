@@ -4,7 +4,7 @@ namespace PSNav.Infrastructure.Database;
 
 internal static class DatabaseSchema
 {
-    internal const int CurrentVersion = 3;
+    internal const int CurrentVersion = 4;
 
     internal const string ConsoleProfilesDefinition =
         """
@@ -12,6 +12,7 @@ internal static class DatabaseSchema
         ConsoleID INTEGER NOT NULL,
         Name TEXT NOT NULL,
         AccountID TEXT NULL,
+        DetectedAccountID TEXT NULL,
         CreatedAt INTEGER NOT NULL DEFAULT (unixepoch()),
         UpdatedAt INTEGER NOT NULL DEFAULT (unixepoch()),
         PRIMARY KEY (ConsoleID, ProfileID),

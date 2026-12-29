@@ -42,6 +42,7 @@ internal static class DatabaseMigrations
             DatabaseSchema.Create(connection, transaction);
             AddFtpColumns(connection, transaction);
             AddPlatformColumn(connection, transaction);
+            AddDetectedAccountIDColumn(connection, transaction);
             CheckForeignKeys(connection, transaction, "ConsoleProfiles");
             CheckForeignKeys(connection, transaction, "ProfileEntitlements");
             Execute(connection, transaction, $"PRAGMA user_version = {DatabaseSchema.CurrentVersion};");
@@ -110,6 +111,14 @@ internal static class DatabaseMigrations
         if (!HasColumn(connection, transaction, "Consoles", "Platform"))
         {
             Execute(connection, transaction, "ALTER TABLE Consoles ADD COLUMN Platform TEXT NULL;");
+        }
+    }
+
+    private static void AddDetectedAccountIDColumn(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        if (!HasColumn(connection, transaction, "ConsoleProfiles", "DetectedAccountID"))
+        {
+            Execute(connection, transaction, "ALTER TABLE ConsoleProfiles ADD COLUMN DetectedAccountID TEXT NULL;");
         }
     }
 

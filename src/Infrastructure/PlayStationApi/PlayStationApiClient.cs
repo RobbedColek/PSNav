@@ -9,6 +9,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using PSNav.Models.Accounts;
 using PSNav.Models.Common;
 using PSNav.Models.Entitlements;
 using SkiaSharp;
@@ -402,7 +403,7 @@ public sealed class PlayStationApiClient : IPlayStationApiClient
     {
         return !ulong.TryParse(accountId, NumberStyles.None, CultureInfo.InvariantCulture, out ulong decimalAccountId)
             ? throw new InvalidOperationException("Account ID returned by PlayStation was not a valid decimal number.")
-            : decimalAccountId.ToString("X", CultureInfo.InvariantCulture);
+            : PlayStationAccountIds.ToHex(decimalAccountId);
     }
 
     private sealed class OAuthTokenResponse

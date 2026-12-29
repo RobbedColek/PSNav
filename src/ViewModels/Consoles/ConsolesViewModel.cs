@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -23,16 +24,18 @@ public sealed partial class ConsolesViewModel : ViewModelBase, IBusyState
     private readonly IAccountsRepository _accountRepository;
     private readonly IConsolesRepository _consolesRepository;
     private readonly IConsoleFtpService _ftpService;
+    private readonly IConsoleUserService _consoleUserService;
     private bool _operationActive;
     private bool _isRefreshing;
     private long _progressGeneration;
 
     public ConsolesViewModel(IAccountsRepository accountRepository, IConsolesRepository consolesRepository,
-        IConsoleFtpService ftpService)
+        IConsoleFtpService ftpService, IConsoleUserService consoleUserService)
     {
         _accountRepository = accountRepository;
         _consolesRepository = consolesRepository;
         _ftpService = ftpService;
+        _consoleUserService = consoleUserService;
         WeakReferenceMessenger.Default.Register<AccountAddedMessage>(this, (_, _) => RefreshAfterAccountChange());
         WeakReferenceMessenger.Default.Register<AccountDeletedMessage>(this, (_, _) => RefreshAfterAccountChange());
         WeakReferenceMessenger.Default.Register<AccountUpdatedMessage>(this, (_, _) => RefreshAfterAccountChange());
@@ -277,8 +280,14 @@ public sealed partial class ConsolesViewModel : ViewModelBase, IBusyState
             if (viaFtp)
                 ftpPostDownloadStage = "entitlement import";
 
+            IReadOnlyList<ConsoleProfileIdentity>? profileIdentities = viaFtp
+                ? await TryDiscoverProfilesAsync(validated!, StartStage("Reading console users...", true))
+                : null;
+
             await _consolesRepository.UpdateEntitlements(consoleId.Value, filePath!,
-                StartStage("Importing entitlements...", false));
+                StartStage("Importing entitlements...", false), profileIdentities);
+
+            _consolesRepository.LinkDetectedProfiles();
 
             if (ConsolePlatform.FromDatabaseFileName(databaseFileName) is { } detectedPlatform)
                 _consolesRepository.SetPlatformIfUnknown(consoleId.Value, detectedPlatform);
@@ -341,6 +350,33 @@ public sealed partial class ConsolesViewModel : ViewModelBase, IBusyState
                 EndOperation();
                 WeakReferenceMessenger.Default.Send(new ConsolesChangedMessage());
             }
+        }
+    }
+
+    private async Task<IReadOnlyList<ConsoleProfileIdentity>?> TryDiscoverProfilesAsync(ConsoleSettings settings,
+        IProgress<ProgressReport> stage)
+    {
+        try
+        {
+            IReadOnlyList<ConsoleUserInfo> users =
+                await _consoleUserService.ReadUsersAsync(settings.IpAddress!, settings.FtpPort, stage);
+
+            var identities = new List<ConsoleProfileIdentity>(users.Count);
+            foreach (ConsoleUserInfo user in users)
+            {
+                if (user.LocalUserId > int.MaxValue)
+                    continue;
+
+                identities.Add(new ConsoleProfileIdentity((int)user.LocalUserId, user.Name,
+                    user.AccountId is ulong accountId ? PlayStationAccountIds.ToHex(accountId) : null));
+            }
+
+            return identities;
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceWarning($"Could not read console users for automatic account linking: {exception}");
+            return null;
         }
     }
 
