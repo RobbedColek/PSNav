@@ -20,6 +20,7 @@ public sealed class Entitlement
     public string? Type { get; init; }
     public string? Membership { get; init; }
     public DateTimeOffset? AcquisitionDate { get; init; }
+    public DateTimeOffset? ExpirationDate { get; init; }
     public bool? IsActive { get; set; }
     public string? OwnerOnlineId { get; set; }
 
@@ -34,6 +35,8 @@ public sealed class Entitlement
     public string? MembershipDisplayString { get; set; }
     public string? AcquisitionDateDisplayString =>
         AcquisitionDate?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    public string? ExpirationDateDisplayString =>
+        ExpirationDate?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
     public bool HasReferencePackageUrl => !string.IsNullOrWhiteSpace(ReferencePackageUrl);
 }

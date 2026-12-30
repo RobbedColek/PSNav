@@ -453,7 +453,7 @@
                                     <Separator Background="#FF242424" />
 
                                     <StackPanel>
-                                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,8,Auto,8,Auto,8,Auto">
+                                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,8,Auto,8,Auto,Auto,8,Auto">
                                             <TextBlock Grid.Row="0"
                                                        Grid.Column="0"
                                                        Text="Title ID:"
@@ -488,12 +488,21 @@
                                                        FontSize="11"
                                                        Cursor="Hand"
                                                        PointerPressed="CopyToClipboard_PointerPressed" />
-                                            <TextBlock Grid.Row="6" Grid.Column="0"
+                                            <TextBlock Grid.Row="5" Grid.Column="0"
+                                                       Text="Expiration date:"
+                                                       Foreground="#FF9A9A9A"
+                                                       Margin="0,8,8,4"
+                                                       IsVisible="{Binding SelectedEntitlement?.ExpirationDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            <TextBlock Grid.Row="5" Grid.Column="1"
+                                                       Text="{Binding SelectedEntitlement?.ExpirationDateDisplayString}"
+                                                       Margin="0,8,0,0"
+                                                       IsVisible="{Binding SelectedEntitlement?.ExpirationDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            <TextBlock Grid.Row="7" Grid.Column="0"
                                                        Text="URL:"
                                                        Foreground="#FF9A9A9A"
                                                        Margin="0,0,8,4"
                                                        IsVisible="{Binding SelectedEntitlement?.HasReferencePackageUrl}" />
-                                            <TextBlock Grid.Row="6" Grid.Column="1"
+                                            <TextBlock Grid.Row="7" Grid.Column="1"
                                                        Text="{Binding SelectedEntitlement?.ReferencePackageUrl, TargetNullValue='Missing'}"
                                                        TextWrapping="Wrap"
                                                        FontSize="11"
