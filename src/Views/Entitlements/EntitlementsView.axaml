@@ -240,7 +240,7 @@
                                 </DataGridTextColumn.HeaderTemplate>
                             </DataGridTextColumn>
                             <DataGridTextColumn Header="Platform"
-                                                Binding="{Binding Platform}"
+                                                Binding="{Binding PlatformDisplayString}"
                                                 Width="Auto"
                                                 IsVisible="{Binding $parent[UserControl].((vm:EntitlementsViewModel)DataContext)?.AvailableColumns[4].IsSelected}">
                                 <DataGridTextColumn.HeaderTemplate>

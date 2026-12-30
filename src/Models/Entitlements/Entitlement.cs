@@ -20,6 +20,10 @@ public sealed class Entitlement
     public string? OwnerOnlineId { get; set; }
 
     // Display strings
+    public string PlatformDisplayString => string.IsNullOrWhiteSpace(Platform) || Platform == "N/A"
+        ? LegacyTitlePlatform.Infer(TitleId) ?? "N/A"
+        : Platform;
+
     public string? TypeDisplayString { get; set; }
     public string? RetentionPolicyDisplayString { get; set; }
     public string? FeatureTypeDisplayString { get; set; }

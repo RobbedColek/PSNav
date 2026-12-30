@@ -107,7 +107,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
         ["Name"] = e => e.Name,
         ["Title ID"] = e => e.TitleId,
         ["Owner"] = e => e.OwnerOnlineId,
-        ["Platform"] = e => e.Platform,
+        ["Platform"] = e => e.PlatformDisplayString,
         ["Type"] = e => e.TypeDisplayString,
         ["Retention"] = e => e.RetentionPolicyDisplayString,
         ["Feature"] = e => e.FeatureTypeDisplayString,
@@ -277,8 +277,8 @@ public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
         if (_allEntitlements is null) return;
 
         var owners = _allEntitlements.Select(e => e.OwnerOnlineId).Distinct().OrderBy(x => x).ToList();
-        var platforms = _allEntitlements.Select(e => e.Platform).Distinct().OrderBy(x => x == "N/A").ThenBy(x => x)
-            .ToList();
+        var platforms = _allEntitlements.Select(e => e.PlatformDisplayString).Distinct()
+            .OrderBy(x => x == "N/A").ThenBy(x => x).ToList();
         var types = _allEntitlements.Select(e => e.TypeDisplayString).Distinct().OrderBy(x => x == "N/A").ThenBy(x => x)
             .ToList();
         var retentions = _allEntitlements.Select(e => e.RetentionPolicyDisplayString).Distinct()
@@ -298,7 +298,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
         UpdateIsActiveFilter();
     }
 
-    private void UpdateFilterCollection(ObservableCollection<FilterOption> collection, List<string?> newItems)
+    private void UpdateFilterCollection(ObservableCollection<FilterOption> collection, IReadOnlyList<string?> newItems)
     {
         var currentSelected = collection.Where(x => x.IsSelected).Select(x => x.Value as string).ToHashSet();
 
@@ -363,7 +363,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
         var selectedPlatforms = AvailablePlatforms.Where(x => x.IsSelected).Select(x => x.Value as string).ToList();
         if (selectedPlatforms.Count > 0)
         {
-            filtered = filtered.Where(e => selectedPlatforms.Contains(e.Platform));
+            filtered = filtered.Where(e => selectedPlatforms.Contains(e.PlatformDisplayString));
         }
 
         var selectedTypes = AvailableTypes.Where(x => x.IsSelected).Select(x => x.Value as string).ToList();
