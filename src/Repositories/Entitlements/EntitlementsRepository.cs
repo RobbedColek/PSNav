@@ -46,7 +46,8 @@ public sealed class EntitlementsRepository(IDatabaseService databaseService) : I
                 COALESCE(eo.PackageType, e.PackageType) as PackageType,
                 COALESCE(eo.Type, e.Type, 'N/A') as Type,
                 a.OnlineID,
-                pe.RetentionPolicy
+                pe.RetentionPolicy,
+                pe.AcquisitionDate
             FROM Entitlements e
             INNER JOIN RankedProfileEntitlements pe ON e.EntitlementID = pe.EntitlementID
             INNER JOIN Accounts a ON pe.AccountID = a.AccountID
@@ -70,6 +71,7 @@ public sealed class EntitlementsRepository(IDatabaseService databaseService) : I
                 COALESCE(eo.PackageType, e.PackageType),
                 COALESCE(eo.Type, e.Type, 'Game') as Type,
                 a.OnlineID,
+                null,
                 null
             FROM Entitlements e
             INNER JOIN AccountEntitlements ae ON e.EntitlementID = ae.EntitlementID
@@ -452,6 +454,7 @@ public sealed class EntitlementsRepository(IDatabaseService databaseService) : I
             PackageType = reader.IsDBNull(11) ? null : reader.GetString(11),
             Type = reader.IsDBNull(12) ? null : reader.GetString(12),
             OwnerOnlineId = reader.IsDBNull(13) ? null : reader.GetString(13),
+            AcquisitionDate = reader.IsDBNull(15) ? null : DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(15)),
             TypeDisplayString = GetTypeDisplayString(
                 reader.IsDBNull(12) ? null : reader.GetString(12)),
             RetentionPolicyDisplayString = GetRetentionPolicyDisplayString(

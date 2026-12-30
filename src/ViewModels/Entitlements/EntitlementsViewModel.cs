@@ -39,6 +39,7 @@ public partial class FilterOption : ViewModelBase
 public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
 {
     private const string HiddenColumnsSettingKey = "Entitlements:HiddenColumns";
+    private const string AcquisitionDateColumn = "Acquisition date";
 
     private readonly IEntitlementsRepository _entitlementsRepository;
     private readonly ISettingsRepository _settingsRepository;
@@ -74,7 +75,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
     {
         if (_columnsInitialized) return;
         _columnsInitialized = true;
-        var hidden = _settingsRepository.Get<List<string>>(HiddenColumnsSettingKey)?.ToHashSet() ?? [];
+        var hidden = _settingsRepository.Get<List<string>>(HiddenColumnsSettingKey)?.ToHashSet() ?? [AcquisitionDateColumn];
 
         void AddColumn(string name, ObservableCollection<FilterOption>? filterToClear = null)
         {
@@ -96,6 +97,7 @@ public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
         AddColumn("Retention", AvailableRetentions);
         AddColumn("Feature", AvailableFeatures);
         AddColumn("Membership", AvailableMemberships);
+        AddColumn(AcquisitionDateColumn);
     }
 
     private void SaveColumnSelection() =>
@@ -111,7 +113,8 @@ public sealed partial class EntitlementsViewModel : ViewModelBase, IBusyState
         ["Type"] = e => e.TypeDisplayString,
         ["Retention"] = e => e.RetentionPolicyDisplayString,
         ["Feature"] = e => e.FeatureTypeDisplayString,
-        ["Membership"] = e => e.MembershipDisplayString
+        ["Membership"] = e => e.MembershipDisplayString,
+        [AcquisitionDateColumn] = e => e.AcquisitionDateDisplayString
     };
 
     public async Task ExportToCsvAsync(Stream stream, IEnumerable<Entitlement> rows)

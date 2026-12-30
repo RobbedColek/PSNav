@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace PSNav.Infrastructure.Database;
@@ -44,7 +45,22 @@ internal static class DatabaseMigrations
             AddPlatformColumn(connection, transaction);
             AddDetectedAccountIDColumn(connection, transaction);
             if (version < 5)
-                UpdateEntitlementExpirations(connection, transaction);
+                BackfillEntitlementDate(connection, transaction, "InactiveDate", ConsoleEntitlementDates.TryReadExpiration);
+            if (version < 6)
+            {
+                if (!HasColumn(connection, transaction, "ProfileEntitlements", "AcquisitionDate"))
+                    Execute(connection, transaction, "ALTER TABLE ProfileEntitlements ADD COLUMN AcquisitionDate INTEGER NULL;");
+
+                BackfillEntitlementDate(connection, transaction, "AcquisitionDate", ConsoleEntitlementDates.TryReadAcquisition);
+
+                // Existing column selections predate the new, initially hidden column.
+                Execute(connection, transaction,
+                    """
+                    UPDATE Settings
+                    SET Value = json_insert(Value, '$[#]', 'Acquisition date'), UpdatedAt = unixepoch()
+                    WHERE Key = 'Entitlements:HiddenColumns' AND json_valid(Value);
+                    """);
+            }
 
             CheckForeignKeys(connection, transaction, "ConsoleProfiles");
             CheckForeignKeys(connection, transaction, "ProfileEntitlements");
@@ -125,7 +141,10 @@ internal static class DatabaseMigrations
         }
     }
 
-    private static void UpdateEntitlementExpirations(SqliteConnection connection, SqliteTransaction transaction)
+    private delegate bool TryReadDate(JsonElement root, out DateTimeOffset? date);
+
+    private static void BackfillEntitlementDate(SqliteConnection connection, SqliteTransaction transaction,
+        string column, TryReadDate readDate)
     {
         using SqliteCommand mirrors = connection.CreateCommand();
         mirrors.Transaction = transaction;
@@ -144,15 +163,15 @@ internal static class DatabaseMigrations
         using SqliteCommand update = connection.CreateCommand();
         update.Transaction = transaction;
         update.CommandText =
-            """
-            UPDATE ProfileEntitlements SET InactiveDate = @inactiveDate
+            $"""
+            UPDATE ProfileEntitlements SET {column} = @date
             WHERE ConsoleID = @consoleId AND ProfileID = @profileId AND EntitlementID = @entitlementId
-              AND InactiveDate IS NOT @inactiveDate;
+              AND {column} IS NOT @date;
             """;
         SqliteParameter consoleId = update.Parameters.Add("@consoleId", SqliteType.Integer);
         SqliteParameter profileId = update.Parameters.Add("@profileId", SqliteType.Integer);
         SqliteParameter entitlementId = update.Parameters.Add("@entitlementId", SqliteType.Text);
-        SqliteParameter inactiveDate = update.Parameters.Add("@inactiveDate", SqliteType.Integer);
+        SqliteParameter date = update.Parameters.Add("@date", SqliteType.Integer);
 
         using SqliteDataReader profiles = mirrors.ExecuteReader();
         while (profiles.Read())
@@ -165,12 +184,23 @@ internal static class DatabaseMigrations
             using SqliteDataReader rows = raw.ExecuteReader();
             while (rows.Read())
             {
-                if (rows.IsDBNull(0) || rows.IsDBNull(1) ||
-                    !ConsoleEntitlementExpiration.TryReadCached(rows.GetString(1), out DateTimeOffset? expiration))
+                if (rows.IsDBNull(0) || rows.IsDBNull(1))
                     continue;
 
+                DateTimeOffset? value;
+                try
+                {
+                    using JsonDocument document = JsonDocument.Parse(rows.GetString(1));
+                    if (!readDate(document.RootElement, out value))
+                        continue;
+                }
+                catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+                {
+                    continue;
+                }
+
                 entitlementId.Value = rows.GetString(0);
-                inactiveDate.Value = expiration.HasValue ? expiration.Value.ToUnixTimeSeconds() : DBNull.Value;
+                date.Value = value.HasValue ? value.Value.ToUnixTimeSeconds() : DBNull.Value;
                 update.ExecuteNonQuery();
             }
         }

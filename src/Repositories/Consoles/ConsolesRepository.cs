@@ -318,7 +318,8 @@ public sealed class ConsolesRepository(
                                 : null;
                     }
 
-                    ConsoleEntitlementExpiration.TryRead(root, out DateTimeOffset? inactiveDate);
+                    ConsoleEntitlementDates.TryReadExpiration(root, out DateTimeOffset? inactiveDate);
+                    ConsoleEntitlementDates.TryReadAcquisition(root, out DateTimeOffset? acquisitionDate);
                     DateTimeOffset? activeDate =
                         TryGetAny(root, out JsonElement activeDateElement, "active_date", "activeDate") &&
                         activeDateElement.ValueKind != JsonValueKind.Null
@@ -342,6 +343,7 @@ public sealed class ConsolesRepository(
                         Membership = membership,
                         InactiveDate = inactiveDate,
                         ActiveDate = activeDate,
+                        AcquisitionDate = acquisitionDate,
                         RetentionPolicy = retentionPolicy,
                         Branding = branding
                     });
@@ -493,13 +495,14 @@ public sealed class ConsolesRepository(
                         command.Transaction = transaction;
                         command.CommandText =
                             """
-                            INSERT INTO ProfileEntitlements (ConsoleID, ProfileID, EntitlementID, ProductID, Membership, InactiveDate, ActiveDate, RetentionPolicy, FeatureType, Branding)
-                            VALUES(@consoleId, @profileId, @entitlementId, @productId, @membership, @inactiveDate, @activeDate, @retentionPolicy, @featureType, @branding)
+                            INSERT INTO ProfileEntitlements (ConsoleID, ProfileID, EntitlementID, ProductID, Membership, InactiveDate, ActiveDate, AcquisitionDate, RetentionPolicy, FeatureType, Branding)
+                            VALUES(@consoleId, @profileId, @entitlementId, @productId, @membership, @inactiveDate, @activeDate, @acquisitionDate, @retentionPolicy, @featureType, @branding)
                             ON CONFLICT(ConsoleID, ProfileID, EntitlementID) DO UPDATE SET
                                 ProductID = @productId,
                                 Membership = @membership,
                                 InactiveDate = @inactiveDate,
                                 ActiveDate = @activeDate,
+                                AcquisitionDate = COALESCE(@acquisitionDate, ProfileEntitlements.AcquisitionDate),
                                 RetentionPolicy = @retentionPolicy,
                                 FeatureType = @featureType,
                                 Branding = @branding;
@@ -518,6 +521,8 @@ public sealed class ConsolesRepository(
                             ent.ActiveDate is null
                                 ? DBNull.Value
                                 : ((DateTimeOffset)ent.ActiveDate).ToUnixTimeSeconds());
+                        command.Parameters.AddWithValue("@acquisitionDate",
+                            ent.AcquisitionDate is DateTimeOffset acquired ? acquired.ToUnixTimeSeconds() : DBNull.Value);
                         command.Parameters.AddWithValue("@retentionPolicy",
                             ent.RetentionPolicy is null ? DBNull.Value : ent.RetentionPolicy);
                         command.Parameters.AddWithValue("@featureType",

@@ -4,24 +4,25 @@ using System.Text.Json;
 
 namespace PSNav.Infrastructure.Database;
 
-internal static class ConsoleEntitlementExpiration
+internal static class ConsoleEntitlementDates
 {
-    internal static bool TryReadCached(string json, out DateTimeOffset? expiration)
+    internal static bool TryReadAcquisition(JsonElement root, out DateTimeOffset? acquisition)
     {
-        try
+        acquisition = null;
+        if (root.ValueKind == JsonValueKind.Object &&
+            (root.TryGetProperty("creation_date", out JsonElement date) ||
+             root.TryGetProperty("creationDate", out date)) &&
+            date.ValueKind == JsonValueKind.String && date.TryGetDateTimeOffset(out DateTimeOffset created))
         {
-            using JsonDocument document = JsonDocument.Parse(json);
-            return TryRead(document.RootElement, out expiration);
+            acquisition = created;
+            return true;
         }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
-        {
-            expiration = null;
-            return false;
-        }
+
+        return false;
     }
 
     // Only an explicitly infinite license can clear a previously stored date during migration
-    internal static bool TryRead(JsonElement root, out DateTimeOffset? expiration)
+    internal static bool TryReadExpiration(JsonElement root, out DateTimeOffset? expiration)
     {
         expiration = null;
         if (root.ValueKind != JsonValueKind.Object)

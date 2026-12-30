@@ -395,6 +395,12 @@
                                     </DataTemplate>
                                 </DataGridTextColumn.HeaderTemplate>
                             </DataGridTextColumn>
+                            <DataGridTextColumn Header="Acquisition date"
+                                                Binding="{Binding AcquisitionDateDisplayString}"
+                                                SortMemberPath="AcquisitionDate"
+                                                Width="Auto"
+                                                CellStyleClasses="lastColumn"
+                                                IsVisible="{Binding $parent[UserControl].((vm:EntitlementsViewModel)DataContext)?.AvailableColumns[9].IsSelected}" />
                         </DataGrid.Columns>
                     </DataGrid>
 
