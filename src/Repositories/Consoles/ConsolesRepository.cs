@@ -318,10 +318,7 @@ public sealed class ConsolesRepository(
                                 : null;
                     }
 
-                    DateTimeOffset? inactiveDate =
-                        TryGetAny(root, out JsonElement inactiveDateElement, "inactive_date", "inactiveDate")
-                            ? DateTimeOffset.Parse(inactiveDateElement.GetString()!)
-                            : null;
+                    ConsoleEntitlementExpiration.TryRead(root, out DateTimeOffset? inactiveDate);
                     DateTimeOffset? activeDate =
                         TryGetAny(root, out JsonElement activeDateElement, "active_date", "activeDate") &&
                         activeDateElement.ValueKind != JsonValueKind.Null

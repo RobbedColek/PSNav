@@ -43,6 +43,9 @@ internal static class DatabaseMigrations
             AddFtpColumns(connection, transaction);
             AddPlatformColumn(connection, transaction);
             AddDetectedAccountIDColumn(connection, transaction);
+            if (version < 5)
+                UpdateEntitlementExpirations(connection, transaction);
+
             CheckForeignKeys(connection, transaction, "ConsoleProfiles");
             CheckForeignKeys(connection, transaction, "ProfileEntitlements");
             Execute(connection, transaction, $"PRAGMA user_version = {DatabaseSchema.CurrentVersion};");
@@ -119,6 +122,57 @@ internal static class DatabaseMigrations
         if (!HasColumn(connection, transaction, "ConsoleProfiles", "DetectedAccountID"))
         {
             Execute(connection, transaction, "ALTER TABLE ConsoleProfiles ADD COLUMN DetectedAccountID TEXT NULL;");
+        }
+    }
+
+    private static void UpdateEntitlementExpirations(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        using SqliteCommand mirrors = connection.CreateCommand();
+        mirrors.Transaction = transaction;
+        mirrors.CommandText =
+            """
+            SELECT p.ConsoleID, p.ProfileID, s.name
+            FROM ConsoleProfiles AS p
+            JOIN sqlite_schema AS s ON s.type = 'table' AND s.name COLLATE NOCASE IN (
+                printf('Console_%d_entitlement_%010d', p.ConsoleID, p.ProfileID),
+                printf('Console_%d_entitlement_%d', p.ConsoleID, p.ProfileID)
+            )
+            WHERE (SELECT COUNT(*) FROM pragma_table_info(s.name)
+                   WHERE name COLLATE NOCASE IN ('Entitlement_id', 'JSON')) = 2;
+            """;
+
+        using SqliteCommand update = connection.CreateCommand();
+        update.Transaction = transaction;
+        update.CommandText =
+            """
+            UPDATE ProfileEntitlements SET InactiveDate = @inactiveDate
+            WHERE ConsoleID = @consoleId AND ProfileID = @profileId AND EntitlementID = @entitlementId
+              AND InactiveDate IS NOT @inactiveDate;
+            """;
+        SqliteParameter consoleId = update.Parameters.Add("@consoleId", SqliteType.Integer);
+        SqliteParameter profileId = update.Parameters.Add("@profileId", SqliteType.Integer);
+        SqliteParameter entitlementId = update.Parameters.Add("@entitlementId", SqliteType.Text);
+        SqliteParameter inactiveDate = update.Parameters.Add("@inactiveDate", SqliteType.Integer);
+
+        using SqliteDataReader profiles = mirrors.ExecuteReader();
+        while (profiles.Read())
+        {
+            consoleId.Value = profiles.GetInt64(0);
+            profileId.Value = profiles.GetInt64(1);
+            using SqliteCommand raw = connection.CreateCommand();
+            raw.Transaction = transaction;
+            raw.CommandText = $"SELECT Entitlement_id, JSON FROM \"{profiles.GetString(2)}\"";
+            using SqliteDataReader rows = raw.ExecuteReader();
+            while (rows.Read())
+            {
+                if (rows.IsDBNull(0) || rows.IsDBNull(1) ||
+                    !ConsoleEntitlementExpiration.TryReadCached(rows.GetString(1), out DateTimeOffset? expiration))
+                    continue;
+
+                entitlementId.Value = rows.GetString(0);
+                inactiveDate.Value = expiration.HasValue ? expiration.Value.ToUnixTimeSeconds() : DBNull.Value;
+                update.ExecuteNonQuery();
+            }
         }
     }
 

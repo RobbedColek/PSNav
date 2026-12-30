@@ -4,7 +4,7 @@ namespace PSNav.Infrastructure.Database;
 
 internal static class DatabaseSchema
 {
-    internal const int CurrentVersion = 4;
+    internal const int CurrentVersion = 5;
 
     internal const string ConsoleProfilesDefinition =
         """
