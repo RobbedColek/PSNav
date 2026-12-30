@@ -41,6 +41,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release-notes.sh > "$RUNNER_TEMP/notes.md"
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -57,4 +67,4 @@ jobs:
             --target "${{ github.sha }}" \
             --prerelease \
             --title "Nightly build" \
-            --notes "Automated build from commit ${{ github.sha }}"
+            --notes-file "$RUNNER_TEMP/notes.md"

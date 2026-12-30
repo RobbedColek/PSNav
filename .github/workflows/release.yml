@@ -53,6 +53,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release-notes.sh > "$RUNNER_TEMP/notes.md"
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -65,10 +75,10 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
         run: |
-          flags=(--generate-notes)
-          if [ "$PRERELEASE" == "true" ]; then flags+=(--prerelease); else flags+=(--latest); fi
+          if [ "$PRERELEASE" == "true" ]; then flag=--prerelease; else flag=--latest; fi
           gh release create "$TAG" dist/* \
             --repo "$REPO" \
             --target "${{ github.sha }}" \
             --title "PSNav ${TAG}" \
-            "${flags[@]}"
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$flag"
